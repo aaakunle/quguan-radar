@@ -13,15 +13,20 @@
 
 | 概览（266 位） | 粉丝列表：头像 + 昵称 + 抖音号 + UID | 隐藏账号按 UID 补全资料 |
 | --- | --- | --- |
+| ![概览](preview/v12-03-home.png) | ![粉丝列表](preview/v12-01-fans-avatars.png) | ![隐藏账号](preview/v12-02-hidden-resolved.png) |
 
 | 粉丝列表（每行右侧「主页 ›」） | 点「主页」在 App 内打开抖音主页 | 隐藏账号的主页也能打开 |
 | --- | --- | --- |
+| ![粉丝列表](preview/v14-01-fans-visit-btn.png) | ![主页](preview/v142-01-profile-3col.png) | ![隐藏账号主页](preview/v142-02-hidden-profile.png) |
 
 | 粉丝页：导入 / 导出 / 刷新资料 + 备注 | 导入名单与备注（v1.5.0 实测；v1.5.1 起改为手动刷新） |
 | --- | --- |
+| ![备注](preview/v150-01-fans-note.png) | ![导入刷新](preview/v150-02-import-refreshed.png) |
 
 | 备注弹窗：文字 + 多张图片（v1.6.0） | 点缩略图看大图 | 取关页每行也有「主页 ›」 |
 | --- | --- | --- |
+| ![备注多图](preview/v160-02-note-images.png) | ![看大图](preview/v160-03-note-preview.png) | ![取关页主页按钮](preview/v160-04-unfollow-visit.png) |
+
 ---
 
 ## 一、安装与使用
@@ -81,7 +86,7 @@
 | 环节 | 做法 |
 | --- | --- |
 | 打开抖音 | App 内置 `WebView`，用**桌面 Chrome UA** + 注入 `viewport width=1366` 让抖音按桌面版渲染（`assets/js/viewport.js`） |
-| 扫码登录 | 注入 `click_login.js` 自动点开登录弹窗；`login_probe.js` 按 `#douyin_login_comp_scan_code_qrcode img[aria-label="二维码"]` 读取二维码 `` 的 dataURL → 原生解码显示 + 最近邻放大存相册；登录态以 WebView Cookie（`sessionid`+`uid_tt`/`sid_guard`）为准并持久化；`read_user.js` 读取昵称/抖音号/sec_uid |
+| 扫码登录 | 注入 `click_login.js` 自动点开登录弹窗；`login_probe.js` 按 `#douyin_login_comp_scan_code_qrcode img[aria-label="二维码"]` 读取二维码 `data:image/png` 的 dataURL → 原生解码显示 + 最近邻放大存相册；登录态以 WebView Cookie（`sessionid`+`uid_tt`/`sid_guard`）为准并持久化；`read_user.js` 读取昵称/抖音号/sec_uid |
 | 抓取粉丝 | 不伪造签名请求：打开 `www.douyin.com/user/self?showTab=fans`，点个人主页顶部资料区的「粉丝 N」统计（`[data-e2e="user-info-fans"]`）弹出粉丝列表弹窗，再反复把弹窗容器（`[data-e2e="user-fans-container"]`）滚到底触发分页加载。`hook.js` 劫持页面的 `XMLHttpRequest` / `fetch`，只挑 `follower/list`（排除 `following`）的响应解析 `followers`（`sec_uid / uid / nickname / unique_id / avatar_thumb`），并**从响应原文按文本提取 `store_page.sink_risk_uids`**（被平台隐藏的粉丝 uid，可能是 19 位大整数，不能经 `JSON.parse` 以免丢精度）；两边统一以 `uid` 为主键合并去重；直到接口返回 `has_more=false`（"暂时没有更多了"）才认定抓取完整。`dom_fans.js` 作为兜底 |
 | 补全隐藏账号 | 同步抓完后、进入收尾前先执行 `resolve_hidden.js`：对只有 uid 的平台隐藏粉丝，逐个在已登录页面内 `fetch("/aweme/v1/web/user/profile/other/?device_platform=webapp&aid=6383&channel=channel_pc_web&user_id=<uid>&source=channel_pc_web")`（间隔 0.18 秒、单个超时 8 秒），成功则回填 昵称 / 抖音号 / sec_uid / 头像 / `resolved=true`；查不到（注销/封禁等）保持原样、下次同步再试。上次快照里已补全的隐藏资料作为 known 传入页面合并，之后同步不再重复请求；整轮上限 150 秒，超时用已拿到的部分继续 |
 | 对比取关 | 每次同步存一份快照（最多 15 份），与上一份做集合差；快照含公开粉丝与平台隐藏粉丝（`hidden` 标记）。**匹配只按不可变的 `uid`**（`Store.keyOf`，缺 uid 才退回同样不可变的 `sec_uid`），昵称、抖音号只用于显示/搜索、绝不参与匹配，改名不会误报取关/新粉。变更记录带 `detectedAt`（本次快照时间）与 `lastSeenAt`（上次仍在时间），按快照对去重，支持星标/已读，最多保留 3000 条 |
@@ -166,7 +171,7 @@ android/
 - **演示模式全流程**（`e2e-android.js demo`，全部自动点击完成）：
   我的 → 生成演示数据 → 首页统计/趋势/最近取关 → 立即同步粉丝（进度条 → 完成 Toast）→ 取关页 → 未读筛选 → 星标 → 星标筛选 → 粉丝页 → 导出取关记录 → 清空数据。
 - **导出 CSV**：`/sdcard/Download/quguan_unfollow_20261226_2348.csv` 成功写入（带 UTF-8 BOM）。
-- **真实扫码登录（核心链路）**：在模拟器上 App 内 WebView 真实访问 douyin.com，自动点开登录弹窗、自动抓到二维码并在 App 内显示；"保存到相册" 写入 ``；"刷新二维码" 重新取码成功。模拟器上单次取码约 **30~60 秒**（纯软件渲染，真机一般会快很多）。
+- **真实扫码登录（核心链路）**：在模拟器上 App 内 WebView 真实访问 douyin.com，自动点开登录弹窗、自动抓到二维码并在 App 内显示；"保存到相册" 写入 `/sdcard/Pictures/取关雷达/quguan_qr_*.png`；"刷新二维码" 重新取码成功。模拟器上单次取码约 **30~60 秒**（纯软件渲染，真机一般会快很多）。
 - **注入脚本单测**（`test-js.js`，49 项全过）：XHR/fetch 劫持、`following` 不误捕、去重计数、`has_more`→`ended`、`mix_count` 不被当作 total、**`store_page.sink_risk_uids` 解析（含 19 位大 uid 保留原文精度、hidden 标记、同一 uid 公开优先）**、**头像 URL 解析（avatar_thumb.url_list[0]）**、**`resolve_hidden.js` 按 uid 补全（成功回填昵称/抖音号/头像/sec_uid、19 位大 uid、无资料保持原样、known 已知资料直接合并不重复请求、补全不改变数量）**、**`refresh_profiles.js` 按 uid 批量刷新（4 个 uid 中 3 成功 1 失败计数、昵称/抖音号/头像/sec_uid 回填、`unique_id=0` 用 short_id 兜底、隐藏账号同样可刷新、空名单立即结束）**、二维码定位、滑块/过期识别、读取用户信息、点击"登录"与 `[data-e2e="user-info-fans"]`、优先滚动 `[data-e2e="user-fans-container"]`、DOM 兜底解析、验证码检测。
 - **APK 校验**：`apksigner verify`（v2+v3 通过）、`aapt2 dump badging` 正常。
 - **真实账号实测（v1.2.0，含隐藏账号资料补全）**：用真实抖音账号在模拟器上跑通「同步 → 补全 → 再同步」：
@@ -196,8 +201,8 @@ android/
   - **取关页主页按钮**：取关页两条记录与概览页「最近取关」均出现「主页 ›」（与 ☆、✓ 并排，布局正常）；点「啊嘛」→ 内置浏览器打开抖音主页（该账号已被平台注销，页面显示"用户不存在"）；返回后点「そら」→ 正常显示主页（关注 217 / 粉丝 47 / 获赞 121 / 已关注）；返回键回到取关列表；
   - **缓存**：连续 6 次同步后 `cache/WebView/Default/HTTP Cache` 依次为 16.9 → 20.3 → 22.6 → 23.3 → 23.3 → 23.0 MB（Chromium 磁盘缓存按上限淘汰，不会无限增长）；`app_webview` 站点数据在 12~15MB 间波动（含固定 4MB 的 `BrowserMetrics-spare.pma`）；「我的 → 清理缓存」显示「当前缓存 17.9 MB」→ 确认清理 → 提示「缓存已清理：17.9 MB → 53.1 KB」，`du` 实测 cache 19680KB → 160KB，清理后打开抖音主页仍为登录态；`state.json` 在 10 份快照时 656KB；
   - 测试后已将模拟器数据恢复为测试前状态（10 份快照、备注还原为纯文字 `VIP_friend`），并清理测试用的导出文件与图片。
-- **底栏红点角标（v1.6.1 实测）**：修复前红点以负上边距画到图标容器外，被底栏项裁掉上半部分；改为图标容器固定 30×28dp、图标居中，红点 `Gravity.TOP|END` 完全画在容器内（``，放大图 ``）。实测有 2 条未读取关时，底栏「取关」图标右上角完整显示红色圆角角标「2」，不遮挡图标、不被裁切。
-- **底部导航对齐（v1.3.0）**：uiautomator 实测四格图标与文字中心 x 坐标完全一致（159 / 413 / 667 / 921），截图 ``。
+- **底栏红点角标（v1.6.1 实测）**：修复前红点以负上边距画到图标容器外，被底栏项裁掉上半部分；改为图标容器固定 30×28dp、图标居中，红点 `Gravity.TOP|END` 完全画在容器内（`preview/v161-01-nav-badge.png`，放大图 `preview/v161-02-nav-badge-zoom.png`）。实测有 2 条未读取关时，底栏「取关」图标右上角完整显示红色圆角角标「2」，不遮挡图标、不被裁切。
+- **底部导航对齐（v1.3.0）**：uiautomator 实测四格图标与文字中心 x 坐标完全一致（159 / 413 / 667 / 921），截图 `preview/v13-01-nav.png`。
 - **粉丝主页按钮（v1.4.2 实测，模拟器真实账号）**：粉丝列表每行右侧出现「主页 ›」（隐藏账号补全 sec_uid 后同样有）；点第一位粉丝 → App 内置 WebView 打开 `https://www.douyin.com/user/MS4wLjABAAAAWL12…`，标题栏显示「抖音主页 / 在地球内部有25克的谎言 · 抖音号 44945aa」；
   - 页面按 **980 宽桌面布局**整体适配屏幕（WebView 实际布局宽 1024，侧边栏、搜索栏、资料区完整显示，作品网格**每行 3 个**，与用户期望的视图一致）；
   - 覆盖层改为垂直排布（顶栏 → 进度条 → WebView），网页内容从顶栏下方开始（CDP 测得网页顶边 y=199 设备像素，顶栏底部约 169），抖音顶部导航/搜索栏不再被遮挡；
