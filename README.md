@@ -1,33 +1,7 @@
 # 取关雷达 · 抖音取关追踪（Android 独立版）
 
 **完全在手机上独立运行的 Android App**：在 App 内扫码登录抖音网页版 → 抓取粉丝列表 → 与上次快照对比 → 找出取关你的账号。不需要电脑配合、不需要服务器、不依赖任何第三方 SDK。
-
-| 安装包 | 大小 | 包名 | 版本 | 签名 |
-| --- | --- | --- | --- | --- |
-| [`dist/quguan-radar-v1.6.1.apk`](dist/quguan-radar-v1.6.1.apk) | 242 KB | `com.quguan.radar` | 1.6.1 | v2 + v3（RSA 2048） |
-
-- SHA-256：`bd21c1a7c212ef4e8678f8c0a4902541e622e5c7d0b4740a14af8441d0a5b4a1`
-- 源码压缩包：[`dist/quguan-radar-v1.6.1-src.zip`](dist/quguan-radar-v1.6.1-src.zip)（含 `android/` 全部源码、测试脚本、签名密钥与 README；解压后在根目录执行 `node android/build.js` 即可重建）
-- minSdk 26（Android 8.0+），targetSdk 36；纯 Java + Android Framework，**零第三方依赖**
-- 源码全部在 [`android/`](android)，一条命令即可重新构建
-
-| 概览（266 位） | 粉丝列表：头像 + 昵称 + 抖音号 + UID | 隐藏账号按 UID 补全资料 |
-| --- | --- | --- |
-| ![概览](preview/v12-03-home.png) | ![粉丝列表](preview/v12-01-fans-avatars.png) | ![隐藏账号](preview/v12-02-hidden-resolved.png) |
-
-| 粉丝列表（每行右侧「主页 ›」） | 点「主页」在 App 内打开抖音主页 | 隐藏账号的主页也能打开 |
-| --- | --- | --- |
-| ![粉丝列表](preview/v14-01-fans-visit-btn.png) | ![主页](preview/v142-01-profile-3col.png) | ![隐藏账号主页](preview/v142-02-hidden-profile.png) |
-
-| 粉丝页：导入 / 导出 / 刷新资料 + 备注 | 导入名单与备注（v1.5.0 实测；v1.5.1 起改为手动刷新） |
-| --- | --- |
-| ![备注](preview/v150-01-fans-note.png) | ![导入刷新](preview/v150-02-import-refreshed.png) |
-
-| 备注弹窗：文字 + 多张图片（v1.6.0） | 点缩略图看大图 | 取关页每行也有「主页 ›」 |
-| --- | --- | --- |
-| ![备注多图](preview/v160-02-note-images.png) | ![看大图](preview/v160-03-note-preview.png) | ![取关页主页按钮](preview/v160-04-unfollow-visit.png) |
-
----
+：头像 + 昵称 + 抖音号 + UID | 隐藏账号按 UID 补全资料 |
 
 ## 一、安装与使用
 
