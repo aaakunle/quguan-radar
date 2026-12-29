@@ -1,0 +1,11 @@
+# 构建中间产物
+android/build/
+*.idsig
+
+# 旧版 PC 协同方案的依赖目录（由 npm install 生成）
+legacy-pc-version/node_modules/
+
+# 编辑器 / 预览侧车文件与系统文件
+*.miora
+.DS_Store
+Thumbs.db
